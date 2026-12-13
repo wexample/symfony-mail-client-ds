@@ -1,0 +1,88 @@
+{%- extends '@front/layouts/private/layout.html.twig' -%}
+
+{#- The account's mails, every account mixed: the list on one side, the one
+    being read on the other, two regions each sized by the reader. -#}
+{%- set page_show_title = false -%}
+{%- set page_zone_resizable = 'mail_client.message' -%}
+
+{#- Someone as a mail names them: their name, their address beside it. -#}
+{%- macro person(address) -%}
+    {{- address.name ? address.name ~ ' <' ~ address.email ~ '>' : address.email -}}
+{%- endmacro -%}
+
+{%- block page_toolbar_left -%}
+    <span class="mail-client--count">{{ '@page::count' | trans({ '%count%': count }) }}</span>
+{%- endblock -%}
+
+{%- block page_toolbar_right -%}
+    {%- if pages > 1 -%}
+        {%- if page > 1 -%}
+            {{ button_link('ph:bold/caret-left', '@page::action.newer' | trans, path('mail_client_index', { page: page - 1 })) }}
+        {%- endif -%}
+        <span class="mail-client--page">{{ '@page::page' | trans({ '%page%': page, '%pages%': pages }) }}</span>
+        {%- if page < pages -%}
+            {{ button_link('ph:bold/caret-right', '@page::action.older' | trans, path('mail_client_index', { page: page + 1 })) }}
+        {%- endif -%}
+    {%- endif -%}
+    {%- if selected -%}
+        {{ button_link('ph:bold/download-simple', '@page::action.source' | trans, path('mail_client_source', { id: selected.id })) }}
+    {%- endif -%}
+{%- endblock -%}
+
+{#- The mails, newest first: a list read one at a time (list-detail). Unread
+    ones wear a full envelope. -#}
+{%- block page_zones_before -%}
+    {%- import _self as mail -%}
+    {%- set items = [] -%}
+    {%- for message in messages -%}
+        {%- set items = items | merge([{
+            title: message.subject ?: '@page::no_subject' | trans,
+            icon: message.attachmentCount > 0 ? 'ph:bold/paperclip' : (message.seen ? 'ph:bold/envelope-open' : 'ph:fill/envelope-simple'),
+            subtitle: message.from ? (message.from.name ?: message.from.email) : '@page::no_sender' | trans,
+            meta: date_display(message.date ?? message.dateImported, 'date_time_short'),
+            href: path('mail_client_index', { id: message.id, page: page }),
+            current: selected and selected.id == message.id,
+        }]) -%}
+    {%- endfor -%}
+    {{ component(render_pass, '@WexampleSymfonyDesignSystemBundle/components/list-detail', {
+        items: items,
+        empty: '@page::empty' | trans,
+        state: 'mail_client.list',
+        class: 'mail-client--list',
+        label: '@page::back' | trans,
+    }) }}
+{%- endblock -%}
+
+{#- The mail being read: the page's own region, at the reading measure. -#}
+{%- block page_body -%}
+    {%- import _self as mail -%}
+    {%- if selected -%}
+        {{ include('@WexampleSymfonyDesignSystemBundle/components/list-detail/list-detail-back.html.twig', {
+            href: path('mail_client_index', { page: page }),
+            label: '@page::back' | trans,
+        }) }}
+        <h2 class="mail-client--subject">{{ selected.subject ?: '@page::no_subject' | trans }}</h2>
+        {%- set headers = [
+            { key: '@page::field.from' | trans, value: selected.from ? mail.person(selected.from) : '' },
+            { key: '@page::field.to' | trans, value: selected.to | map(address => mail.person(address)) | join(', ') },
+            { key: '@page::field.cc' | trans, value: selected.cc | map(address => mail.person(address)) | join(', ') },
+            { key: '@page::field.date' | trans, value: selected.date ? date_display(selected.date, 'date_time_short') : '', html: true },
+            { key: '@page::field.received_at' | trans, value: received_at | join(', ') },
+            { key: '@page::field.attachments' | trans, value: selected.attachmentCount > 0 ? selected.attachmentCount : '' },
+        ] | filter(header => header.value is not empty) -%}
+        {{ properties(headers, { compact: true }) }}
+
+        {%- if selected.html is not null -%}
+            {#- Served apart, sandboxed, nothing fetched from outside: a mail's
+                HTML neither wears the application's styles, nor runs as the
+                application, nor tells its sender it was read. -#}
+            <div class="mail-client--body">
+                {{ document_embed(path('mail_client_html', { id: selected.id }), selected.subject ?? '', { loading: 'eager' }) }}
+            </div>
+        {%- elseif selected.text is not null -%}
+            <pre class="mail-client--text">{{ selected.text }}</pre>
+        {%- else -%}
+            <div class="empty">{{ '@page::no_body' | trans }}</div>
+        {%- endif -%}
+    {%- endif -%}
+{%- endblock -%}

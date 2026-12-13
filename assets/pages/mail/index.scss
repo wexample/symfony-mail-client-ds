@@ -1,0 +1,21 @@
+// The account's mails: the list on one side, the one being read on the other.
+@use '@wexample/symfony-design-system/components/document-embed/document-embed';
+
+.mail-client--subject {
+  margin: 0;
+}
+
+// An iframe takes the height of its box: the box gives it one, as tall as
+// the reading pane allows.
+.mail-client--body {
+  height: max(32rem, 60vh);
+}
+
+.mail-client--text {
+  white-space: pre-wrap;
+}
+
+.mail-client--count,
+.mail-client--page {
+  color: var(--text-color-muted);
+}
