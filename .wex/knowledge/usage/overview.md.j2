@@ -1,8 +1,12 @@
 ## The mails
 
-`/mail/` (`mail_client_index`), for any signed-in account: its own mails, every account it reads mixed, the newest first, fifty a page (`?page=`). The list on one side, the mail read on the other (`?id=`, the newest by default), two regions the reader sizes.
+`/mail/` (`mail_client_index`), for any signed-in account: its own mails, every account it reads mixed, the newest first, fifty a page (`?page=`). Three regions, the first two sized by the reader:
 
-A mail read shows its sender, its recipients, its date, the addresses it was received at — the accounts it was found in — and its attachments' count; then its HTML, or its text when it has none.
+- its views and labels, each with its unread mails: every mail, the unread ones, those left to sort by hand — wearing no label —, the trash (`?view=`); then its labels, a child under its parent (`?label=`, within the view);
+- the list of what is chosen;
+- the mail read (`?id=`, the newest by default): its labels, its sender, its recipients, its date, the addresses it was received at — the accounts it was found in — and its attachments' count; then its HTML, or its text when it has none.
+
+A mail in the trash shows only in the trash.
 
 | Route | |
 |---|---|
