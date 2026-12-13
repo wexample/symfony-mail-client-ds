@@ -1,8 +1,19 @@
-// The account's mails: the list on one side, the one being read on the other.
+// The account's mails: views and labels, the list, the mail being read.
 @use '@wexample/symfony-design-system/components/document-embed/document-embed';
 
 .mail-client--subject {
   margin: 0;
+}
+
+// A label sits under its parent, a step further in.
+.mail-client--label-rows > * {
+  padding-inline-start: calc(var(--mail-client-depth, 0) * 1rem);
+}
+
+.mail-client--labels-of {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
 // An iframe takes the height of its box: the box gives it one, as tall as

@@ -3,11 +3,22 @@ fr:
   page_icon: ph:bold/tray
   count: '{0} Aucun mail|{1} 1 mail|]1,Inf] %count% mails'
   page: 'Page %page% / %pages%'
-  empty: Aucun mail rapatrié pour l'instant.
+  labels: Vues et étiquettes
+  label_total: '{0} aucun mail|{1} 1 mail|]1,Inf] %count% mails'
   back: Mails
   no_subject: (sans objet)
   no_sender: (expéditeur inconnu)
   no_body: Ce mail n'a pas de contenu lisible.
+  view:
+    all: Tous
+    unread: Non lus
+    unsorted: À trier
+    trash: Corbeille
+  empty:
+    all: Aucun mail ici.
+    unread: Aucun mail non lu ici.
+    unsorted: Rien à trier.
+    trash: La corbeille est vide.
   action:
     newer: Plus récents
     older: Plus anciens
@@ -25,11 +36,22 @@ en:
   page_icon: ph:bold/tray
   count: '{0} No mail|{1} 1 mail|]1,Inf] %count% mails'
   page: 'Page %page% / %pages%'
-  empty: No mail fetched yet.
+  labels: Views and labels
+  label_total: '{0} no mail|{1} 1 mail|]1,Inf] %count% mails'
   back: Mail
   no_subject: (no subject)
   no_sender: (unknown sender)
   no_body: This mail has nothing to read.
+  view:
+    all: All
+    unread: Unread
+    unsorted: To sort
+    trash: Trash
+  empty:
+    all: No mail here.
+    unread: No unread mail here.
+    unsorted: Nothing to sort.
+    trash: The trash is empty.
   action:
     newer: Newer
     older: Older

@@ -7,20 +7,25 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Uid\Uuid;
 use Wexample\SymfonyHelpers\Attribute\RouteDescription;
 use Wexample\SymfonyHelpers\Entity\Interfaces\UserEntityInterface;
 use Wexample\SymfonyHelpers\Helper\RoleHelper;
 use Wexample\SymfonyLoader\Controller\AbstractPagesController;
+use Wexample\SymfonyMailClient\Class\MailMessageQuery;
+use Wexample\SymfonyMailClient\Entity\MailLabel;
 use Wexample\SymfonyMailClient\Entity\MailMessage;
 use Wexample\SymfonyMailClient\Entity\MailMessageSource;
+use Wexample\SymfonyMailClient\Repository\MailLabelRepository;
 use Wexample\SymfonyMailClient\Repository\MailMessageRepository;
 use Wexample\SymfonyMailClient\Repository\MailMessageSourceRepository;
 use Wexample\SymfonyMailClientDs\Traits\SymfonyMailClientDsBundleClassTrait;
 
 /**
- * The signed-in account's mails, every account mixed, the newest first: a
- * list read one at a time, its HTML served apart and sandboxed, its source
- * to download. Another account's mail is not found.
+ * The signed-in account's mails, every account mixed, the newest first: its
+ * views and labels on one side, with their counts, the list next, the mail
+ * read beside it — its HTML served apart and sandboxed, its source to
+ * download. Another account's mail is not found.
  */
 #[Route(path: '/mail/', name: 'mail_client_')]
 #[IsGranted(RoleHelper::ROLE_USER)]
@@ -42,27 +47,42 @@ final class MailController extends AbstractPagesController
      */
     private const string HTML_POLICY = "sandbox allow-popups allow-popups-to-escape-sandbox; default-src 'none'; style-src 'unsafe-inline' data:; img-src data: cid:; font-src data:";
 
-    #[RouteDescription('The signed-in account\'s mails, every account mixed, the newest first, one of them read.')]
+    #[RouteDescription('The signed-in account\'s mails, every account mixed, the newest first: a view — all, unread, left to sort, the trash — or a label, one of them read.')]
     #[Route(path: '', name: 'index')]
-    public function index(Request $request, MailMessageRepository $messageRepository): Response
+    public function index(Request $request, MailMessageRepository $messageRepository, MailLabelRepository $labelRepository): Response
     {
         $owner = $this->getOwner();
-        $count = $messageRepository->countOfOwner($owner);
+        $query = MailMessageQuery::from($request->query->getString('view'), $request->query->getString('label'));
+        $count = $messageRepository->countOfOwner($owner, $query);
         $pages = max(1, (int) ceil($count / self::PAGE_SIZE));
         $page = min($pages, max(1, $request->query->getInt('page', 1)));
-        $messages = $messageRepository->findLatestOfOwner($owner, self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE);
+        $messages = $messageRepository->findOfOwner($owner, $query, self::PAGE_SIZE, ($page - 1) * self::PAGE_SIZE);
         $id = $request->query->getString('id');
-        $selected = '' !== $id && preg_match('/^'.Requirement::UUID.'$/', $id)
+        $selected = '' !== $id && Uuid::isValid($id)
             ? $messageRepository->findOneOfOwner($id, $owner)
             : ($messages[0] ?? null);
+        $labelCounts = $messageRepository->countByLabel($owner);
 
         return $this->renderPage('index', [
             'messages' => $messages,
             'selected' => $selected,
+            'selected_labels' => $selected ? $messageRepository->findLabelPaths($selected) : [],
             'received_at' => $selected ? $messageRepository->findAccountAddresses($selected) : [],
             'count' => $count,
             'page' => $page,
             'pages' => $pages,
+            'view' => $query->view,
+            'label_id' => $query->labelId,
+            'views' => $messageRepository->countViews($owner),
+            // The owner's labels by path, a parent before its children, with their counts.
+            'labels' => array_map(static fn (MailLabel $label): array => [
+                'id' => (string) $label->getId(),
+                'path' => $label->getPath(),
+                'name' => $label->getName(),
+                'depth' => substr_count($label->getPath(), MailLabel::SEPARATOR),
+                'total' => $labelCounts[(string) $label->getId()]['total'] ?? 0,
+                'unread' => $labelCounts[(string) $label->getId()]['unread'] ?? 0,
+            ], $labelRepository->findOfOwner($owner)),
         ]);
     }
 

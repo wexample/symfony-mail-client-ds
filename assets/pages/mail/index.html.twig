@@ -1,7 +1,8 @@
 {%- extends '@front/layouts/private/layout.html.twig' -%}
 
-{#- The account's mails, every account mixed: the list on one side, the one
-    being read on the other, two regions each sized by the reader. -#}
+{#- The account's mails, every account mixed: its views and labels, the list
+    of what is chosen, the mail being read — three regions, the first two
+    sized by the reader. -#}
 {%- set page_show_title = false -%}
 {%- set page_zone_resizable = 'mail_client.message' -%}
 
@@ -10,18 +11,30 @@
     {{- address.name ? address.name ~ ' <' ~ address.email ~ '>' : address.email -}}
 {%- endmacro -%}
 
+{#- The page's address for a view, a label, a page, a mail: what is not
+    asked left out. -#}
+{%- macro url(view, label_id, page, id) -%}
+    {{- path('mail_client_index', {
+        view: view != 'all' ? view : null,
+        label: label_id,
+        page: page > 1 ? page : null,
+        id: id,
+    }|filter(value => value is not null)) -}}
+{%- endmacro -%}
+
 {%- block page_toolbar_left -%}
     <span class="mail-client--count">{{ '@page::count' | trans({ '%count%': count }) }}</span>
 {%- endblock -%}
 
 {%- block page_toolbar_right -%}
+    {%- import _self as mail -%}
     {%- if pages > 1 -%}
         {%- if page > 1 -%}
-            {{ button_link('ph:bold/caret-left', '@page::action.newer' | trans, path('mail_client_index', { page: page - 1 })) }}
+            {{ button_link('ph:bold/caret-left', '@page::action.newer' | trans, mail.url(view, label_id, page - 1, null)) }}
         {%- endif -%}
         <span class="mail-client--page">{{ '@page::page' | trans({ '%page%': page, '%pages%': pages }) }}</span>
         {%- if page < pages -%}
-            {{ button_link('ph:bold/caret-right', '@page::action.older' | trans, path('mail_client_index', { page: page + 1 })) }}
+            {{ button_link('ph:bold/caret-right', '@page::action.older' | trans, mail.url(view, label_id, page + 1, null)) }}
         {%- endif -%}
     {%- endif -%}
     {%- if selected -%}
@@ -29,10 +42,44 @@
     {%- endif -%}
 {%- endblock -%}
 
-{#- The mails, newest first: a list read one at a time (list-detail). Unread
-    ones wear a full envelope. -#}
 {%- block page_zones_before -%}
     {%- import _self as mail -%}
+    {#- The views, then the labels, a child under its parent: each with its
+        unread mails, as a mail client's folders. -#}
+    <nav class="zone zone--panel zone--narrow zone--size-5 mail-client--labels" {{ zone_state('mail_client.labels') }} aria-label="{{ '@page::labels' | trans }}">
+        {{ component(render_pass, '@WexampleSymfonyDesignSystemBundle/components/zone-resizer') }}
+        <div class="zone zone--scrollable">
+            <div class="zone--content">
+                <div class="block block--rows">
+                    {%- for name, icon in { all: 'ph:bold/tray', unread: 'ph:bold/envelope-simple', unsorted: 'ph:bold/funnel', trash: 'ph:bold/trash' } -%}
+                        {{ bar(('@page::view.' ~ name) | trans, {
+                            icon: icon,
+                            trailing: count_badge(name == 'all' ? views.unread : views[name], { tone: name == 'unsorted' and views.unsorted > 0 ? 'warning' : null }),
+                            href: mail.url(name, null, 1, null),
+                            attr: { 'aria-current': view == name and label_id is null ? 'true' : null },
+                        }) }}
+                    {%- endfor -%}
+                </div>
+                <div class="block block--rows mail-client--label-rows">
+                    {%- for label in labels -%}
+                        {{ bar(label.name, {
+                            icon: label.depth == 0 ? 'ph:bold/tag' : 'ph:bold/tag-simple',
+                            trailing: count_badge(label.unread),
+                            href: mail.url(view, label.id, 1, null),
+                            attr: {
+                                'aria-current': label_id == label.id ? 'true' : null,
+                                title: label.path ~ ' — ' ~ ('@page::label_total' | trans({ '%count%': label.total })),
+                                style: '--mail-client-depth: ' ~ label.depth,
+                            },
+                        }) }}
+                    {%- endfor -%}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    {#- The mails, newest first: a list read one at a time (list-detail).
+        Unread ones wear a full envelope. -#}
     {%- set items = [] -%}
     {%- for message in messages -%}
         {%- set items = items | merge([{
@@ -40,13 +87,13 @@
             icon: message.attachmentCount > 0 ? 'ph:bold/paperclip' : (message.seen ? 'ph:bold/envelope-open' : 'ph:fill/envelope-simple'),
             subtitle: message.from ? (message.from.name ?: message.from.email) : '@page::no_sender' | trans,
             meta: date_display(message.date ?? message.dateImported, 'date_time_short'),
-            href: path('mail_client_index', { id: message.id, page: page }),
+            href: mail.url(view, label_id, page, message.id),
             current: selected and selected.id == message.id,
         }]) -%}
     {%- endfor -%}
     {{ component(render_pass, '@WexampleSymfonyDesignSystemBundle/components/list-detail', {
         items: items,
-        empty: '@page::empty' | trans,
+        empty: ('@page::empty.' ~ view) | trans,
         state: 'mail_client.list',
         class: 'mail-client--list',
         label: '@page::back' | trans,
@@ -58,10 +105,20 @@
     {%- import _self as mail -%}
     {%- if selected -%}
         {{ include('@WexampleSymfonyDesignSystemBundle/components/list-detail/list-detail-back.html.twig', {
-            href: path('mail_client_index', { page: page }),
+            href: mail.url(view, label_id, page, null),
             label: '@page::back' | trans,
         }) }}
         <h2 class="mail-client--subject">{{ selected.subject ?: '@page::no_subject' | trans }}</h2>
+        {%- if selected_labels is not empty or selected.trashed -%}
+            <div class="mail-client--labels-of">
+                {%- if selected.trashed -%}
+                    {{ marker('error', '@page::view.trash' | trans, { compact: true }) }}
+                {%- endif -%}
+                {%- for path in selected_labels -%}
+                    {{ marker('neutral', path, { compact: true }) }}
+                {%- endfor -%}
+            </div>
+        {%- endif -%}
         {%- set headers = [
             { key: '@page::field.from' | trans, value: selected.from ? mail.person(selected.from) : '' },
             { key: '@page::field.to' | trans, value: selected.to | map(address => mail.person(address)) | join(', ') },
