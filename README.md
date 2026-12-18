@@ -1,6 +1,6 @@
 # symfony-mail-client-ds
 
-Version: 3.0.3
+Version: 3.0.4
 
 ## Table of Contents
 
