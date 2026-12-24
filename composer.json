@@ -1,12 +1,12 @@
 {
   "name": "wexample/symfony-mail-client-ds",
-  "version": "3.0.6",
+  "version": "3.0.7",
   "type": "library",
   "license": "MIT",
   "require": {
     "php": ">=8.5",
     "wexample/symfony-design-system": ">=63.0.0",
-    "wexample/symfony-helpers": ">=20.0.0",
+    "wexample/symfony-helpers": ">=20.1.0",
     "wexample/symfony-loader": ">=39.0.0",
     "wexample/symfony-mail-client": ">=5.0.0"
   },
