@@ -119,10 +119,13 @@
                 {%- endfor -%}
             </div>
         {%- endif -%}
+        {#- Several people on a line are joined as text, escaped once where it
+            is shown: joined, what the macro returns — markup, escaped
+            already — would be escaped a second time. -#}
         {%- set headers = [
             { key: '@page::field.from' | trans, value: selected.from ? mail.person(selected.from) : '' },
-            { key: '@page::field.to' | trans, value: selected.to | map(address => mail.person(address)) | join(', ') },
-            { key: '@page::field.cc' | trans, value: selected.cc | map(address => mail.person(address)) | join(', ') },
+            { key: '@page::field.to' | trans, value: selected.to | map(address => address.name ? address.name ~ ' <' ~ address.email ~ '>' : address.email) | join(', ') },
+            { key: '@page::field.cc' | trans, value: selected.cc | map(address => address.name ? address.name ~ ' <' ~ address.email ~ '>' : address.email) | join(', ') },
             { key: '@page::field.date' | trans, value: selected.date ? date_display(selected.date, 'date_time_short') : '', html: true },
             { key: '@page::field.received_at' | trans, value: received_at | join(', ') },
             { key: '@page::field.attachments' | trans, value: selected.attachmentCount > 0 ? selected.attachmentCount : '' },
@@ -132,9 +135,17 @@
         {%- if selected.html is not null -%}
             {#- Served apart, sandboxed, nothing fetched from outside: a mail's
                 HTML neither wears the application's styles, nor runs as the
-                application, nor tells its sender it was read. -#}
+                application, nor tells its sender it was read. The frame is
+                the page's own, drawn as `document_embed` draws its, for the
+                sandbox to be on the frame too: the page a link of the mail
+                leads to is no longer under the mail's policy, and would run
+                its scripts and send its forms inside the application. -#}
             <div class="mail-client--body">
-                {{ document_embed(path('mail_client_html', { id: selected.id }), selected.subject ?? '', { loading: 'eager' }) }}
+                <div class="document-embed document-embed--fill">
+                    <div class="media media--fill">
+                        <iframe src="{{ path('mail_client_html', { id: selected.id }) }}" title="{{ selected.subject ?? '' }}" loading="eager" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+                    </div>
+                </div>
             </div>
         {%- elseif selected.text is not null -%}
             <pre class="mail-client--text">{{ selected.text }}</pre>
