@@ -1,14 +1,14 @@
 {
   "name": "wexample/symfony-mail-client-ds",
-  "version": "3.0.7",
+  "version": "4.0.0",
   "type": "library",
   "license": "MIT",
   "require": {
     "php": ">=8.5",
-    "wexample/symfony-design-system": ">=63.0.0",
-    "wexample/symfony-helpers": ">=20.1.0",
-    "wexample/symfony-loader": ">=39.0.0",
-    "wexample/symfony-mail-client": ">=5.0.0"
+    "wexample/symfony-design-system": ">=64.0.0",
+    "wexample/symfony-helpers": ">=21.0.0",
+    "wexample/symfony-loader": ">=40.0.0",
+    "wexample/symfony-mail-client": ">=6.0.0"
   },
   "autoload": {
     "psr-4": {
